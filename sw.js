@@ -11,7 +11,8 @@ const cle = u => u.origin + u.pathname;
 async function frais(r, u) {
   const c = await caches.open(CACHE), vieux = await c.match(cle(u));
   try {
-    const n = await fetch(r.url, { cache: 'no-cache', credentials: 'same-origin' }); if (!n.ok) return n.status < 500 || !vieux ? n : vieux;
+    let n = await fetch(r.url, { cache: 'no-cache', credentials: 'same-origin' }); if (!n.ok) return n.status < 500 || !vieux ? n : vieux;
+    if (n.redirected) n = new Response(n.body, { status: n.status, statusText: n.statusText, headers: n.headers }); // l'hébergeur raccourcit …/index.html en …/ ; une page n'accepte pas une réponse redirigée
     const tag = n.headers.get('etag'); if (!vieux || !tag || vieux.headers.get('etag') !== tag) c.put(cle(u), n.clone()).catch(() => {});
     return n;
   } catch (e) { if (vieux) return vieux; throw e; }
