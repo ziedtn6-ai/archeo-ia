@@ -2,6 +2,8 @@
 
 Application de réalité augmentée pour téléphone : on choisit un monument historique de Tunisie, on ouvre la caméra et on se retrouve dedans en 3D. El Jem, Ksar Saïd et les thermes d'Antonin.
 
+**Adresse :** https://archeo-ia.pages.dev
+
 **Installer sur iPhone :** ouvrir l'adresse du site, toucher Partager, puis « Sur l'écran d'accueil ». Les mises à jour arrivent en rouvrant l'application.
 
 ## Crédits
