@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Archeo IA</title>
+<meta name="description" content="Archeo IA, application de réalité augmentée pour téléphone. On choisit un monument historique de Tunisie sur l'écran d'accueil illustré, on ouvre la caméra et on se retrouve dedans en 3D, avec musique, sons et récit. On visite l'amphithéâtre romain d'El Jem, le palais beylical de Ksar Saïd et les thermes d'Antonin à Carthage. Visite virtuelle, patrimoine tunisien.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#315fa2">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Archeo IA">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="img/icone-180.png">
+<link rel="icon" type="image/png" href="img/icone-192.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="css/app.css" id="appcss">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js"}}</script>
+</head>
+<body class="app">
+<div id="app">
+  <header>
+    <h1>Archeo IA</h1>
+    <p>Choisis un monument de Tunisie, ouvre ta caméra et entre dedans.</p>
+  </header>
+  <main id="sites"></main>
+  <p id="err" role="alert"></p>
+  <footer>
+    <details>
+      <summary>Crédits et confidentialité</summary>
+      <p>Les monuments sont des reconstitutions 3D libres. Une partie du décor est imaginée.</p>
+      <p>Thermes d’Antonin : volumes d’après plusieurs dessins, dont une restitution de Jean-Claude Golvin.</p>
+      <p>Voix de synthèse : Piper, données SIWIS (<a href="https://datashare.is.ed.ac.uk/handle/10283/2353" target="_blank" rel="noopener">Université d’Édimbourg</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noopener">CC BY 4.0</a>).</p>
+      <p>Reconnaissance de la main : MediaPipe, Google (<a href="main3d/LICENCE-mediapipe.txt" target="_blank">Apache 2.0</a>). Main 3D : MakeHuman (CC0). Affichage 3D : three.js (MIT).</p>
+      <p>L’image de la caméra reste sur ton téléphone : elle n’est ni enregistrée ni envoyée.</p>
+    </details>
+  </footer>
+</div>
+<script type="module" src="js/app.js"></script>
+<script type="module" src="installe.js"></script>
+</body>
+</html>

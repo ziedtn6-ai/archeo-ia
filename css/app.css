@@ -1,0 +1,28 @@
+*{box-sizing:border-box;min-width:0}
+html{height:100%;background:#d6bc99}
+body{margin:0;min-height:100%;color-scheme:light;color:#2c1809;background:#d6bc99;font:500 17px/1.45 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+#app{position:relative;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+header{position:absolute;z-index:1;top:0;left:0;right:0;padding:calc(20px + env(safe-area-inset-top)) 22px 0;color:#fff;pointer-events:none}
+h1{font:400 clamp(38px,11vw,60px)/1.05 Marcellus,Georgia,serif;margin:0}
+header p{margin:6px 0 0;max-width:19em;text-wrap:pretty;text-shadow:0 1px 8px #0c3468}
+#sites{flex:1;display:flex;flex-direction:column}
+#sites a{color:inherit;text-decoration:none}
+h2{font:400 34px/1.1 Marcellus,Georgia,serif;margin:0}
+.txt p{margin:4px 0 0}
+.open{background:linear-gradient(#315fa2 calc(74px + env(safe-area-inset-top) + 20vh),#d6bc99 0);flex:1;display:flex!important;flex-direction:column}
+.open img{display:block;width:100%;height:clamp(300px,54vh,620px);margin-top:calc(74px + env(safe-area-inset-top));object-fit:cover;object-position:50% 0;-webkit-mask:linear-gradient(#0000,#000 16%,#000 88%,#0000);mask:linear-gradient(#0000,#000 16%,#000 88%,#0000)}
+.open .txt{padding:4px 22px 26px}
+.go{display:flex;align-items:center;justify-content:center;min-height:56px;margin-top:16px;border-radius:4px;background:#a5162a;color:#fff;font-weight:700;font-size:18px}
+.open:active .go{background:#7f0f1f}
+.band{flex:none;display:grid!important;grid-template-columns:42% 1fr;background:#8f1626;color:#fff3e2!important}
+.band img{height:100%;min-height:190px;margin:0;object-position:50% 40%;-webkit-mask:none;mask:none}
+.band .txt{display:block;padding:16px 22px calc(18px + env(safe-area-inset-bottom)) 18px}.band h2{font-size:27px}
+.band .go{min-height:46px;margin-top:12px;background:#fff3e2;color:#7f0f1f;font-size:17px}.band:active .go{background:#e6cfae}
+.band:focus-visible{outline-color:#fff}
+.band[href="#thermes-antonin"]{background:#0f4a5e}.band[href="#thermes-antonin"] .go{color:#0c3b4b}
+.soon{padding:16px 22px;background:#2c1809;color:#fff3e2}
+:focus-visible{outline:3px solid #1c5296;outline-offset:-3px}
+#err:empty{display:none}#err{margin:0;padding:14px 22px;background:#2c1809;color:#fff}
+.busy{pointer-events:none}
+footer{padding:6px 22px calc(10px + env(safe-area-inset-bottom));background:#2c1809;color:#fff3e2;font-size:16px}footer summary{min-height:44px;display:flex;align-items:center;cursor:pointer}footer p{margin:0 0 10px;max-width:42em;text-wrap:pretty}footer a{color:#ffd391}
+@media(min-width:760px){header{padding:36px 5vw 0}.open img{height:64vh}.open .txt{padding:4px 5vw 36px;display:grid;grid-template-columns:1fr 280px;align-items:center}.go{grid-area:1/2/3/3;margin:0}.band .txt{display:flex;flex-direction:column;justify-content:center;padding:24px 5vw}.band .go{width:220px;margin-top:14px}.band img{height:300px}}

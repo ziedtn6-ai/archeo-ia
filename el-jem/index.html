@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>El Jem en immersion</title>
+<meta name="claude:search" content="Visite immersive en 3D et en son de l'amphithéâtre romain d'El Jem, en Tunisie, reconstitué neuf vers 238 avec son public. On ouvre la caméra du téléphone, l'image réelle se change en blocs de pierre qui se détachent et l'on plonge au milieu de l'arène, puis on regarde en bougeant l'appareil et on avance en marchant vraiment ou avec un manche. Deux duels de gladiateurs, une voix de femme raconte l'histoire du monument. Musique, foule, oiseaux, marbre, ciel bleu. Réalité augmentée, visite virtuelle, amphithéâtre de Thysdrus.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="css/site.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js"}}</script>
+</head>
+<body data-s="load">
+<canvas id="view" aria-label="Vue 3D de l'amphithéâtre d'El Jem"></canvas>
+<video id="cam" playsinline muted autoplay></video>
+<div id="load" role="status"><b>El Jem</b><i></i><span id="loadt">Chargement</span></div>
+<main id="home">
+  <h1>El Jem</h1>
+  <p>Thysdrus, vers l’an 238 : l’amphithéâtre est neuf et les gladiateurs combattent. Ouvre ta caméra et entre dans l’arène.</p>
+  <button id="go">Ouvrir la caméra</button>
+  <button id="nocam">Entrer sans caméra</button>
+  <p id="msg" role="status"></p>
+  <small id="credit">Voix de synthèse : Piper, données SIWIS (<a href="https://datashare.is.ed.ac.uk/handle/10283/2353" target="_blank" rel="noopener">Université d’Édimbourg</a>, CC BY 4.0)</small>
+</main>
+<section id="hud" aria-label="Visite">
+  <button id="out">Sortir</button>
+  <button id="snd">Couper le son</button>
+  <div id="tools"><button id="tale">Écouter l’histoire</button><button id="pace"></button></div>
+  <p id="sub" aria-live="off"></p>
+  <p id="cap">Marche pour avancer, en gardant un œil sur ta vraie pièce. Le manche fonctionne aussi.</p>
+  <label id="mixbox" hidden><span>Réel</span><input id="mix" type="range" min="0" max="100" value="100" aria-label="Mélange entre la caméra et le monument"><span>El Jem</span></label>
+  <div id="joy" aria-hidden="true"><div id="nub"></div></div>
+</section>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
