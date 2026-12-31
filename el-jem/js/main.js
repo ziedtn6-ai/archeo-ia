@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildMonument, growOlive, scatterShrubs, garlands, groundY, E as onEllipse, N as normalAt, ARENA, TRENCH, PEDESTAL, POTS, BREACH } from './monument.js';
+import { buildMonument, growOlive, scatterShrubs, garlands, groundY, E as onEllipse, N as normalAt, ARENA, TRENCH, PEDESTAL, POTS, portesArene, BREACH } from './monument.js';
 import { Pass, bakeDetail, bakeMarble, bakeSky, patch, NOISE, SUN_SHADOW } from './shaders.js';
 import { Post } from './post.js';
 import { StepTracker } from './walk.js';
@@ -30,7 +30,7 @@ async function start() {
   const sunCol = new THREE.Color(1, 0.83, 0.62).multiplyScalar(5.6);
   const RAD = 82, RANGE = 220;
   const S = { uTime: { value: 0 }, uCheer: { value: 0 }, uSunDir: { value: sun }, uSunCol: { value: sunCol }, uStone: { value: null }, uSand: { value: null }, uMarble: { value: null }, uShadow: { value: null }, uShadowM: { value: new THREE.Matrix4() }, uShadowTexel: { value: 1 / TIER.shadow }, uShadow2: { value: null }, uShadowM2: { value: new THREE.Matrix4() } };
-  Object.defineProperty(S, '__defs', { enumerable: false, value: { BLOCK_N: TIER.block, PCF_N: TIER.pcf, SHADOW_RANGE: RANGE.toFixed(1), SHADOW_WIDTH: (RAD * 2).toFixed(1), WEAR: ANTIQUE ? '.12' : '.62' } });
+  S.uRip = { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, -99, 0, -99)) }; Object.defineProperty(S, '__defs', { enumerable: false, value: { BLOCK_N: TIER.block, PCF_N: TIER.pcf, SHADOW_RANGE: RANGE.toFixed(1), SHADOW_WIDTH: (RAD * 2).toFixed(1), WEAR: ANTIQUE ? '.12' : '.62' } });
 
   await step('Taille des pierres', .12);
   const scene = new THREE.Scene(), fx = new THREE.Scene(), B = buildMonument(ANTIQUE), leaves = [];
@@ -122,6 +122,9 @@ async function start() {
   // ---------- main droite suivie par la caméra ----------
   import(new URL('ecran.js', MAIN3D).href).then(m => m.ecran()).catch(e => console.warn('écran', e));
   let hand = null; const makeHand = async () => { try { const { Hand } = await import(new URL('hand.js', MAIN3D).href); hand = new Hand({ scene, cam, S, video, vidScale: post.comp.u.uVidScale.value, shadow: SUN_SHADOW, noise: NOISE, base: MAIN3D, env: () => scene.environment, say: e => { if (e === 'error' && st.mode !== 'home') $('cap').textContent = CAP + ' La main 3D n’est pas disponible sur ce navigateur.'; } }); } catch (e) { console.warn('main 3D', e); } };
+  // ---------- objets à prendre, eau, portes : agir avec la main ----------
+  let gestes = null; const makeGestes = async () => { try { const { Gestes } = await import(new URL('gestes.js', MAIN3D).href); gestes = new Gestes({ scene, fx, cam, S, canvas, sound, shadow: SUN_SHADOW, noise: NOISE, fill: 1, env: () => scene.environment, main: () => hand, actif: () => st.mode === 'in', pos: st.pos, free: (x, z) => Math.hypot(x / (ARENA.a - .3), z / (ARENA.b - .3)) < 1, sol: groundY, lieu: {
+    socles: [[-4.35, 7.4, .92]], vasques: [[-2.9, 8.6, .86]], objets: [['glaive', -4.33, 7.30, .55], ['amphore', -4.46, 7.52, .3], ['coupe', -4.24, 7.55]], portes: portesArene() } }); } catch (e) { console.warn('gestes', e); } };
   const handOn = async () => { if (!hand) await makeHand(); if (stream) hand?.start(); };
 
   const permP = (async () => { try { return await window.claude?.use?.('permissions') } catch { return null } })();
@@ -142,8 +145,8 @@ async function start() {
     }
     btn.disabled = false;
   }
-  function begin(real) { st.mode = 'real'; st.real = real; st.wait = 0; st.t = 0; st.trans = reduce ? 1 : 0; st.reveal = reduce ? 0 : 1; hushTale(); st.target = 1; document.body.dataset.s = 'dive'; say(''); $('mix').value = 100; sound.unlock(); if (!sound.song) sound.intro(); sound.ambience(true); $('cap').textContent = real ? 'Tends la main droite devant la caméra : elle apparaît ici. ' + CAP : CAP; }
-  function leave() { hand?.stop(); stream?.getTracks().forEach(t => t.stop()); stream = null; video.srcObject = null; post.comp.u.uHasVideo.value = 0; $('mixbox').hidden = true; st.mode = 'home'; st.t = 0; st.trans = 1; hushTale(); st.reveal = st.target = 1; document.body.dataset.s = 'home'; post.first = true; st.auto = 0; sound.ambience(false); sound.intro(); }
+  function begin(real) { st.mode = 'real'; st.real = real; st.wait = 0; st.t = 0; st.trans = reduce ? 1 : 0; st.reveal = reduce ? 0 : 1; hushTale(); st.target = 1; document.body.dataset.s = 'dive'; say(''); $('mix').value = 100; sound.unlock(); if (!sound.song) sound.intro(); sound.ambience(true); $('cap').textContent = real ? 'Tends la main droite devant la caméra : elle prend les objets, touche l’eau et pousse les portes. ' + CAP : CAP; }
+  function leave() { gestes?.vider(); hand?.stop(); stream?.getTracks().forEach(t => t.stop()); stream = null; video.srcObject = null; post.comp.u.uHasVideo.value = 0; $('mixbox').hidden = true; st.mode = 'home'; st.t = 0; st.trans = 1; hushTale(); st.reveal = st.target = 1; document.body.dataset.s = 'home'; post.first = true; st.auto = 0; sound.ambience(false); sound.intro(); }
   $('go').onclick = openCamera; $('nocam').onclick = () => { const DO = window.DeviceOrientationEvent; if (DO?.requestPermission) DO.requestPermission().catch(() => 0); askSteps(); listenGyro(); begin(false); }; $('out').onclick = leave;
   $('mix').oninput = e => st.target = e.target.value / 100;
   try { if (sessionStorage.eljem) { delete sessionStorage.eljem; say('Autorisation reçue. Appuie encore une fois pour entrer.'); } } catch {}
@@ -206,7 +209,7 @@ async function start() {
       if (st.real && (video.readyState < 2 || !video.videoWidth) && (st.wait += dt) < 4) st.t = 0;
       if (reduce) { if (st.t > 1.2) { st.mode = 'dive'; st.t = 0; } } else { const h = st.real ? 1.1 : .1; if (st.t > h && !st.boom) { st.boom = 1; sound.passage(); } st.trans = Math.max(.001, Math.min(.34, (st.t - h) / 1.9 * .34)); if (st.trans >= .34) { st.mode = 'dive'; st.t = 0; st.boom = 0; } } }
     else if (st.mode === 'dive') { const D = reduce ? .01 : DIVE, k = Math.min(1, st.t / D), e = ease(k); cam.position.copy(path.getPoint(e)); lm.lookAt(cam.position, aim.getPoint(Math.min(1, e * 1.0)), yy); ql.setFromRotationMatrix(lm); look(qt, dt); cam.quaternion.copy(ql).slerp(qt, ease(Math.max(0, (k - .55) / .45))); fov += Math.sin(k * Math.PI) * 16; if (reduce) st.reveal = Math.min(1, st.t / .01); else st.trans = Math.min(1, .34 + .66 * st.t / 3.8);
-      if (k >= 1) { st.mode = 'in'; st.t = 0; st.pos.copy(path.getPoint(1)); st.reveal = st.trans = 1; st.tale = 4.5; document.body.dataset.s = 'in'; tracker.reset(); st.auto = 0; st.cheer = 6.5; sound.cheer(); if (sound.ctx) sound.fade(sound.music, .38, 3); if (mobile && !stepsSeen) $('cap').textContent = 'Tends la main droite devant la caméra : elle apparaît ici. Le capteur de pas n’est pas accessible : avance avec le manche. Glisse le doigt pour regarder.'; for (let i = 0; i < 26; i++) puffs.emit(st.pos.x + (Math.random() - .5) * 3, st.pos.z + (Math.random() - .5) * 3, .9, t); } }
+      if (k >= 1) { st.mode = 'in'; st.t = 0; st.pos.copy(path.getPoint(1)); st.reveal = st.trans = 1; st.tale = 4.5; document.body.dataset.s = 'in'; tracker.reset(); st.auto = 0; st.cheer = 6.5; sound.cheer(); if (sound.ctx) sound.fade(sound.music, .38, 3); if (mobile && !stepsSeen) $('cap').textContent = 'Tends la main droite devant la caméra : elle prend les objets, touche l’eau et pousse les portes. Le capteur de pas n’est pas accessible : avance avec le manche. Glisse le doigt pour regarder.'; for (let i = 0; i < 26; i++) puffs.emit(st.pos.x + (Math.random() - .5) * 3, st.pos.z + (Math.random() - .5) * 3, .9, t); } }
     else {
       look(cam.quaternion, dt); let [x, y] = st.mv; for (const k in st.keys) { x += KEY[k][0]; y += KEY[k][1]; } const l = Math.hypot(x, y);
       if (l > .08) { const f = tmp.set(0, 0, -1).applyQuaternion(cam.quaternion), a = Math.atan2(-f.x, -f.z), v = Math.min(1, l) * 3.8 * dt / Math.max(1, l); st.pos.x += (x * Math.cos(a) + y * Math.sin(a)) * v; st.pos.z += (y * Math.cos(a) - x * Math.sin(a)) * v; st.walk += v * l; collide(st.pos); } if (st.auto > .002) { const f = tmp.set(0, 0, -1).applyQuaternion(cam.quaternion), h = Math.hypot(f.x, f.z) || 1, m = Math.min(st.auto, Math.max(.6, st.auto * 2.6) * dt); st.auto -= m; st.pos.x += f.x / h * m; st.pos.z += f.z / h * m; st.walk += m; collide(st.pos); }
@@ -220,13 +223,13 @@ async function start() {
     if (video.readyState > 1 && (st.trans < 1 || st.reveal < 1)) vt.needsUpdate = true;
     if (st.cheer > 0) st.cheer -= dt; S.uCheer.value += ((st.cheer > 1.5 ? 1 : 0) - S.uCheer.value) * Math.min(1, dt * 2.2);
     if (sound.update(dt, cam, st.mode === 'in', ea, eb) === 'cheer') { st.cheer = 9; setTimeout(() => sound.cheer(), 2600); }
-    hand?.update(dt, st.mode === 'in' && !!stream);
+    hand?.update(dt, st.mode === 'in' && !!stream); if (gestes) try { gestes.update(dt, t); } catch (e) { console.warn('gestes', e); gestes = null; }
     dust.material.uniforms.uC.value.copy(cam.position); post.comp.u.uReveal.value = st.reveal; post.comp.u.uTrans.value = st.trans;
   }
   function collide(p) {
     const a = ARENA.a - 1.3, b = ARENA.b - 1.3, e = Math.hypot(p.x / a, p.z / b); if (e > 1) { p.x /= e; p.z /= e; }
     const m = .75; if (!ANTIQUE) { const dx = TRENCH.x + m - Math.abs(p.x), dz = TRENCH.z + m - Math.abs(p.z); if (dx > 0 && dz > 0) { if (dx < dz) p.x = Math.sign(p.x) * (TRENCH.x + m); else p.z = Math.sign(p.z || 1) * (TRENCH.z + m); } }
-    for (const [x, z, r] of [[PEDESTAL.x, PEDESTAL.z, .95], ...(glad ? glad.duels.map(d => [d.c.x, d.c.z, 2.1]) : []), ...(ANTIQUE ? POTS.map(p => [p[0], p[1], 1.05]) : [[-9.6, 12.2, .9], [24.5, 5.5, .8]])]) { const qx = p.x - x, qz = p.z - z, l = Math.hypot(qx, qz); if (l < r) { p.x = x + qx / l * r; p.z = z + qz / l * r; } }
+    for (const [x, z, r] of [[PEDESTAL.x, PEDESTAL.z, .95], [-4.35, 7.4, .62], [-2.9, 8.6, .9], ...(glad ? glad.duels.map(d => [d.c.x, d.c.z, 2.1]) : []), ...(ANTIQUE ? POTS.map(p => [p[0], p[1], 1.05]) : [[-9.6, 12.2, .9], [24.5, 5.5, .8]])]) { const qx = p.x - x, qz = p.z - z, l = Math.hypot(qx, qz); if (l < r) { p.x = x + qx / l * r; p.z = z + qz / l * r; } }
   }
 
   const draw = dt => { if (glad?.group.visible) moveShadow(); post.render(scene, fx, cam, dt); };
@@ -237,9 +240,9 @@ async function start() {
     // la résolution s'adapte à la puissance du téléphone
     acc += raw; if (++n === 40) { const f = acc / n; if (!OPT.manual) { if (f > .027 && scale > .4) { scale = Math.max(.4, scale * .85); best = Math.max(.45, scale * 1.05); resize(); } else if (f < .0178 && scale * 1.1 <= best) { scale *= 1.1; resize(); } } acc = n = 0; }
   }
-  await step('Ouverture des portes', .97); if (glad) { glad.update(.016, T, { step() {}, clash() {} }); glad.group.visible = true; moveShadow(); renderer.compile(scene, cam); } tick(.016, T); draw(.016);
+  await makeGestes(); await step('Ouverture des portes', .97); if (glad) { glad.update(.016, T, { step() {}, clash() {} }); glad.group.visible = true; moveShadow(); renderer.compile(scene, cam); } tick(.016, T); draw(.016);
   document.body.dataset.s = 'home'; $('load').hidden = true;
-  if (OPT.manual) window.ELJEM = { get hand() { return hand; }, handOn, openCamera, THREE, glad, tell, sound, tracker, st, cam, tick, post, scene, fx, S, puffs, begin, resize, renderer, render(dt = .016) { draw(dt); } };
+  if (OPT.manual) window.ELJEM = { get hand() { return hand; }, get gestes() { return gestes; }, handOn, openCamera, THREE, glad, tell, sound, tracker, st, cam, tick, post, scene, fx, S, puffs, begin, resize, renderer, render(dt = .016) { draw(dt); } };
   else requestAnimationFrame(t => { last = t; frame(t); });
 }
 const say = t => $('msg').textContent = t;

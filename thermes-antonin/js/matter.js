@@ -90,7 +90,7 @@ const MATTER = /* glsl */`
   else if(mt==12){ float n=vn3(vWP*60.); al=mix(vec3(.36,.30,.23),vec3(.62,.57,.49),vn3(floor(vWP*25.)))*(.8+.3*n); sR=.75; }
 
   else if(mt==13){                                         // eau : fond de mosaïque vu par réfraction, caustiques, reflets
-    vec2 p=vWP.xz; float t=uTime, D=pa==0?1.35:pa==3?.16:.95, sc=pa==3?.35:1.; vec2 g=(vec2(vn(p*1.6/sc+t*.55),vn(p*1.6/sc-t*.5+7.))-.5)*.075+(vec2(vn(p*4.3/sc+t*1.1),vn(p*4.3/sc-t+17.))-.5)*.065+(vec2(vn(p*11./sc-t*1.9),vn(p*11./sc+t*1.7+27.))-.5)*.035; g*=smoothstep(60.,4.,dist)*.75+.25;
+    vec2 p=vWP.xz; float t=uTime, D=pa==0?1.35:pa==3?.16:.95, sc=pa==3?.35:1.; vec2 g=(vec2(vn(p*1.6/sc+t*.55),vn(p*1.6/sc-t*.5+7.))-.5)*.075+(vec2(vn(p*4.3/sc+t*1.1),vn(p*4.3/sc-t+17.))-.5)*.065+(vec2(vn(p*11./sc-t*1.9),vn(p*11./sc+t*1.7+27.))-.5)*.035; g*=smoothstep(60.,4.,dist)*.75+.25; g+=ondes(vWP,t)*.7;
     sN=normalize(vec3(-g.x,1.,-g.y)); vec3 rf=refract(-Vw,sN,.75); float ry=max(-rf.y,.25); vec2 q=p+rf.xz/ry*D; float path=D/ry; const float tl=1./3.2; vec3 bt=textureGrad(uAlb,vec3(q*tl,4.),px.xz*tl,py.xz*tl).rgb; if(pa==3) bt=mc(1,vec3(q,1.),vec3(.8));
     float ca=caus(q*(pa==3?3.:1.),t); vec3 ab=exp(-path*vec3(.62,.13,.11)); al=bt*ab+vec3(.012,.115,.120)*(1.-ab.r); al*=.72+1.5*ca; float ed=min(vM.x,vM.y); if(pa!=3) al=mix(vec3(.42,.44,.41),al,smoothstep(.0,.05,ed+g.x*.3)*.7+.3); sR=.02; sF0=.02; sRF=.022; sRefl=pa<2?1.:0.; }
   else if(mt==14){ vec3 p=vWP+vA.z; vec3 t=TRI(p,.55); al=mc(pa,p,t); sR=.13+.12*vn3(vWP*4.); sSSS=vec3(.02); sN=normalize(gn+(vec3(vn3(vWP*9.),vn3(vWP*9.+9.),vn3(vWP*9.+19.))-.5)*.012); al*=mix(1.,.8,smoothstep(.5,.1,vOcc)); }
@@ -117,6 +117,8 @@ export function palaceMaterial(S, Z) {
     let f = sh.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vWP,vWN,vE; varying vec2 vM; varying vec3 vA; varying float vOcc; uniform vec3 uSunDir,uSunCol,uBoxA,uBoxB,uBoxP; uniform float uTime,uReflOn; uniform mat4 uReflM;
       uniform sampler2D uStone,uMarble,uRefl; uniform highp sampler2DArray uAlb,uAux; ${NOISE} ${SUN_SHADOW}
+      uniform vec4 uRip[8]; // ondes faites par la main (gestes.js)
+      vec2 ondes(vec3 P,float t){ vec2 g=vec2(0.); for(int i=0;i<8;i++){ float a=t-uRip[i].w; if(a<0.||a>3.2||abs(P.y-uRip[i].y)>.3) continue; vec2 d=P.xz-uRip[i].xz; float l=length(d)+1e-4, f=l-a*.62; g+=d/l*cos(f*52.)*exp(-f*f*(26./(1.+a*2.)))*exp(-a*1.25)/(1.+l*1.6)*.95; } return g; }
       vec3 sN,sSheen,sSSS; float sR,sMet,sF0,sRefl,sOcc,sRF; ${MARBLES}`)
       .replace('#include <map_fragment>', MATTER)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(sR,.015,1.);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=sMet;')

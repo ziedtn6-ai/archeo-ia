@@ -11,7 +11,7 @@ export class Hand {
   constructor({ scene, cam, S, video, vidScale, shadow, noise, base, env, fill = 1, say = () => {} }) { this.fill = fill;
     Object.assign(this, { scene, cam, S, video, vidScale, shadow, noise, base, env, say });
     this.on = false; this.busy = false; this.seen = 0; this.show = 0; this.next = 0; this.last = 0; this.ms = 0; this.have = false;
-    this.goal = Array.from({ length: 21 }, () => V()); this.L = Array.from({ length: 21 }, () => V()); this.f = Array.from({ length: 63 }, () => new Euro(2.2, 14)); this.ft = [new Euro(2.4, 9), new Euro(2.4, 9), new Euro(1.3, 5)]; this.scale = 1;
+    this.goal = Array.from({ length: 21 }, () => V()); this.L = Array.from({ length: 21 }, () => V()); this.f = Array.from({ length: 63 }, () => new Euro(2.2, 14)); this.ft = [new Euro(2.4, 9), new Euro(2.4, 9), new Euro(1.3, 5)]; this.scale = 1; this.decal = V(); // decal : la main affichée va toucher plus loin (gestes.js)
   }
   // petit état affiché à l'écran tant que la main n'a pas été vue : il dit où cela bloque
   tell(s, hide = 0) {
@@ -114,7 +114,7 @@ export class Hand {
     const L = this.L, R = this.R, { rot, pos, bones } = this, q = Q(), d = V(), r = V(), one = V(1, 1, 1);
     const P = rot[1].copy(this.basis(L, Q())).multiply(this.restBasis.clone().invert()), s = this.scale += (Math.min(1.35, Math.max(.7, this.palm.length() / this.restLen)) - this.scale) * .15; pos[1].copy(L[0]);
     // avant-bras : entre l'axe de la main et le coude du visiteur, supposé en bas à droite du téléphone
-    d.copy(this.palm).normalize().multiplyScalar(-.62).add(V(.15, -.34, -.10).sub(L[0]).normalize().multiplyScalar(.38)).normalize(); r.copy(this.E).normalize().applyQuaternion(P); rot[0].copy(q.setFromUnitVectors(r, d)).multiply(P); pos[0].copy(L[0]);
+    d.copy(this.palm).normalize().multiplyScalar(-.62).add(V(.15, -.34, -.10).sub(L[0]).sub(this.decal).normalize().multiplyScalar(.38)).normalize(); r.copy(this.E).normalize().applyQuaternion(P); rot[0].copy(q.setFromUnitVectors(r, d)).multiply(P); pos[0].copy(L[0]);
     // doigts : chaque articulation ne fait que ce qu'une vraie main permet. On mesure des angles, on les borne, puis on replie la main au repos.
     const J = this.joints ||= this.rig(), iP = P.clone().invert(), dir = (i, j) => V().subVectors(L[j], L[i]).applyQuaternion(iP).normalize(), clamp = THREE.MathUtils.clamp, ease = 1 - Math.exp(-dt * 26);
     for (let f = 0; f < 5; f++) {

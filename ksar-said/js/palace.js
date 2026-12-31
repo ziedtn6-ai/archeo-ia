@@ -13,6 +13,8 @@ export const ROOMS = [[-7.55, 7.55, -7.55, 7.55], [-.62, .62, -9.4, -7], [-.62, 
 export const CHANDELIERS = [[0, 4.35, -14.25, 1.15], [0, 4.45, 14.25, .95]];
 export const POTS = [[-3.35, -3.35, 1], [3.35, -3.35, 1], [-3.35, 3.35, 1], [3.35, 3.35, 1], [-1.75, -7.2, .62], [1.75, -7.2, .62], [-1.75, 7.2, .62], [1.75, 7.2, .62]];
 export const SOLIDS = [[0, 0, 1.75]];
+// vantaux mobiles : zone, triangles, gond, direction ouverte (dessinée) et fermée
+export const VANTAUX = [];
 
 class Zone {
   constructor() { this.p = []; this.n = []; this.u = []; this.m = []; this.i = []; this.c = 0; }
@@ -164,7 +166,7 @@ export function buildPalace() {
   // vantail vert sombre à filets dorés
   function leaf(Z, o, U, W, w, h) { const r = Math.atan2(-U[2], U[0]), bx = (u, v, k, a, b, d, m, e) => { const c = add(add(add(o, U, u), Y, v), W, k); Z.box(c[0], c[1], c[2], a, b, d, m, { r, bev: e, st: .4 }); }; bx(0, .01, 0, w, h, .05, M.DOOR, .006); for (const [y, q] of [[.10, .75], [.95, .28], [1.32, h - 1.45]]) for (const s of [1, -1]) { bx(0, y, s * .030, w * .80, q, .02, M.DOOR, .009); for (const [a, b, c, d] of [[0, 0, w * .72, .014], [0, q - .09, w * .72, .014]]) bx(a, y + .035 + b, s * .042, c, d, .010, M.GOLD, .003); for (const e of [-1, 1]) bx(e * w * .353, y + .035, s * .042, .014, q - .076, .010, M.GOLD, .003); } for (const s of [1, -1]) { const c = add(add(add(o, U, w * .42), Y, 1.12), W, s * .06); Z.sphere(...c, .026, M.GOLD, { seg: 10 }); } }
   // portes ouvertes du salon et de la salle
-  for (const [Z, sg] of [[S, -1], [H, 1]]) for (const e of [-1, 1]) { const a = 1.42, U = [e * Math.cos(a), 0, sg * Math.sin(a)], W = [-U[2], 0, U[0]]; leaf(Z, add([e * 1.03, 0, sg * 8.72], U, .52), U, W, 1.02, 3.08); }
+  for (const [Z, sg] of [[S, -1], [H, 1]]) for (const e of [-1, 1]) { const a = 1.42, U = [e * Math.cos(a), 0, sg * Math.sin(a)], W = [-U[2], 0, U[0]]; const i0 = Z.i.length; leaf(Z, add([e * 1.03, 0, sg * 8.72], U, .52), U, W, 1.02, 3.08); VANTAUX.push({ zone: sg < 0 ? 2 : 3, i0, i1: Z.i.length, x: e * 1.03, z: sg * 8.72, ouvert: Math.atan2(-U[2], U[0]), ferme: Math.atan2(0, -e) }); }
 
   // =============== SALON D'APPARAT ===============
   const z0 = -19.8, z1 = -8.7, D = z1 - z0; S.rect([-5.5, 0, z1], X, nZ, 11, D, M.FLOOR, { a: 1, st: .35, uv: (u, v) => [u - 5.5, z1 - v] });

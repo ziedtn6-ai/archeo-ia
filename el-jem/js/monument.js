@@ -317,7 +317,7 @@ export function buildMonument(antique = true) {
       const a = dA + r * run, b = a + run, t0 = k / K * TAU, t1 = (k + 1) / K * TAU;
       const p = (t, d, y) => { const g = E(t, d); return [g[0], y, g[1]]; }, n = N((t0 + t1) / 2, a), u0 = t0 * 40, u1 = t1 * 40;
       B.quad([p(t0, a, y), p(t1, a, y), p(t1, b, y), p(t0, b, y)], [0, 1, 0], [[u0, a], [u1, a], [u1, b], [u0, b]], 5);
-      const low = z => Math.max(z, y - 2.6);
+      const low = z => Math.max(z, y - 2.6, ANT && seed === 100 && !r ? 2.8 : 0);
       const f = h(r - 1, k); if (f < y - 0.02) { const z = low(f); B.quad([p(t0, a, z), p(t1, a, z), p(t1, a, y), p(t0, a, y)], [-n[0], 0, -n[1]], [[u0, z], [u1, z], [u1, y], [u0, y]], 6, [[u0, z - y, 0], [u1, z - y, 0], [u1, 0, 0], [u0, 0, 0]]); }
       const g = h(r + 1, k); if (g < y - 0.02) { const z = low(g); B.quad([p(t0, b, z), p(t1, b, z), p(t1, b, y), p(t0, b, y)], [n[0], 0, n[1]], [[u0, z], [u1, z], [u1, y], [u0, y]], 5); }
       for (const s of [-1, 1]) { const q = h(r, k + s); if (q < y - 0.02) { const z = low(q), t = s < 0 ? t0 : t1; B.quad([p(t, a, z), p(t, b, z), p(t, b, y), p(t, a, y)], [-n[1] * s, 0, n[0] * s], [[a, z], [b, z], [b, y], [a, y]], 5); } }
@@ -455,8 +455,8 @@ function antiqueExtras(B, m4) {
   for (let i = 0; i < BAYS; i++) { const g = E(TH[i], 42.0); at(g[0], 33.2, g[1]); lathe(B, [[0, 0], [0.13, 0], [0.12, 4], [0.09, 8.2], [0.14, 8.3], [0, 8.5]], m4, { seg: 7, mat: 8 }); }
   // tablette du podium
   ring(-0.16, 3.42, 1.25, 3.42, [0, 1], 7); ring(-0.16, 3.2, -0.16, 3.42, [-1, 0], 7);
-  // portes de bois
-  for (let i = 0; i < BAYS; i++) if (i % 32 === 0 || i % 32 === 31 || i % 8 === 4) { const a = E(thAt(i, 0.12), 0.75), b = E(thAt(i, 0.88), 0.75), n = N(thAt(i, 0.5), 0); B.quad([[a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], 3.2, b[1]], [a[0], 3.2, a[1]]], [-n[0], 0, -n[1]], [[0, 0], [0, 2], [3.2, 2], [3.2, 0]], 8); }
+  // les portes de bois sont mobiles : voir portesArene
+  for (let i = 0; i < 0; i++) if (i % 32 === 0 || i % 32 === 31 || i % 8 === 4) { const a = E(thAt(i, 0.12), 0.75), b = E(thAt(i, 0.88), 0.75), n = N(thAt(i, 0.5), 0); B.quad([[a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], 3.2, b[1]], [a[0], 3.2, a[1]]], [-n[0], 0, -n[1]], [[0, 0], [0, 2], [3.2, 2], [3.2, 0]], 8); }
   // trappes de l'arène, au-dessus des galeries souterraines
   for (let i = 0; i < 6; i++) { const x = -13 + i * 5.2; B.quad([[x - 1.3, 0, -1.3], [x + 1.3, 0, -1.3], [x + 1.3, 0, 1.3], [x - 1.3, 0, 1.3]].map(p => [p[0], 0.1, p[2]]), [0, 1, 0], [[0, 0], [2.6, 0], [2.6, 2.6], [0, 2.6]], 8); for (const [dx, dz, w, l] of [[0, -1.38, 2.9, 0.18], [0, 1.38, 2.9, 0.18], [-1.38, 0, 0.18, 2.6], [1.38, 0, 0.18, 2.6]]) { at(x + dx, 0.07, dz); box(B, m4, w, 0.16, l); } }
   // loge d'honneur
@@ -479,6 +479,8 @@ function antiqueExtras(B, m4) {
     const top = []; for (let i = 0; i <= 10; i++) top.push([(1 - i / 10) * .515 * s, (.955 + .045 * Math.sin(i / 10 * 1.57)) * s]); lathe(B, top, m4, { seg: 40, mat: 12, uref: .5, leaf: (q, y) => 1 });
   });
 }
+// portes de l'arène, une par baie ouverte ; elles s'ouvrent vers l'intérieur du monument
+export const portesArene = () => { const L = []; for (let i = 0; i < BAYS; i++) if (i % 32 === 0 || i % 32 === 31 || i % 8 === 4) { const a = E(thAt(i, .12), .62), b = E(thAt(i, .88), .62), n = N(thAt(i, .5), 0), w = Math.hypot(a[0] - b[0], a[1] - b[1]) / 2; L.push({ x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, axe: [n[0], n[1]], w, h: 3.2, bois: true, couloir: [w + .02, 2.78, 6] }); } return L; };
 export const POTS = [[-10.6, 11.6, 1.1], [-1.2, 14.6, 1.1], [23.5, 7.6, 1.1]];
 // guirlandes de laurier le long du podium
 export function garlands(leaves, dens) {

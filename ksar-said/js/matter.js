@@ -74,7 +74,7 @@ const MATTER = /* glsl */`
   else if(mt==12){ float n=vn3(vWP*60.); al=mix(vec3(.36,.30,.23),vec3(.62,.57,.49),vn3(floor(vWP*25.)))*(.8+.3*n); sR=.75; }
   else if(mt==13){                                         // eau de la fontaine
     vec2 p=vWP.xz; float r=length(p), t=uTime; vec2 d=p/max(r,.01); float am=pa==1?.5:1.; float w=0.; w+=sin(r*(pa==1?70.:46.)-t*9.)*.05*exp(-r*(pa==1?2.:.7)); vec2 g=vec2(0.); for(int i=0;i<6;i++){ float a=float(i)*1.0472+.52; vec2 c=vec2(cos(a),sin(a))*.80, q=p-c; float l=length(q)+.01; g+=q/l*cos(l*62.-t*11.+float(i))*exp(-l*4.5)*.10*(pa==1?0.:1.); }
-    g+=d*cos(r*46.-t*9.)*.03; g+=(vec2(vn(p*9.+t*.9),vn(p*9.-t*.8+7.))-.5)*.10+(vec2(vn(p*27.+t*1.7),vn(p*27.-t*1.5+7.))-.5)*.06;
+    g+=d*cos(r*46.-t*9.)*.03; g+=(vec2(vn(p*9.+t*.9),vn(p*9.-t*.8+7.))-.5)*.10+(vec2(vn(p*27.+t*1.7),vn(p*27.-t*1.5+7.))-.5)*.06; g+=ondes(vWP,t);
     sN=normalize(vec3(-g.x,1.,-g.y)); float caus=pow(1.-abs(vn(p*7.+g*3.+t*.5)*2.-1.),5.); al=mix(vec3(.10,.20,.19),vec3(.30,.42,.38),vn(p*3.+g*4.))*(.6+.7*caus); sR=.025; sF0=.04; }
   else if(mt==14){ vec3 m=textureGrad(uMarble,(vWP.xy+vWP.zz)*.7,(px.xy+px.zz)*.7,(py.xy+py.zz)*.7).rgb; al=mix(vec3(.040,.020,.018),vec3(.42,.35,.30),pow(clamp((1.-m.g)*1.35,0.,1.),2.6)); sR=.13; }
   else if(mt==15){ float c=floor(vM.x), h=h21(vec2(c,floor(vM.y*3.))); float n=vn3(vWP*14.); al=mix(vec3(.018,.085,.042),vec3(.060,.21,.105),h*.7+n*.3); al=mix(al,vec3(.36,.24,.14),smoothstep(.80,.9,n)*.7); sR=.16+.2*n; sF0=.055; float f=fract(vM.y*3.); cav=smoothstep(.0,.12,f); }
@@ -86,16 +86,19 @@ const MATTER = /* glsl */`
     al=mix(mix(vec3(.10,.135,.040),vec3(.22,.21,.085),n*.6+a.b*.5),vec3(.58,.49,.36)*(.75+.4*a.b),pa1); sl=(a.rg-.5)*1.4; sR=.95; sN=normalize(gn-vec3(sl.x,0.,sl.y)); }
   sOcc=cav; diffuseColor.rgb=al;
 `;
-export function palaceMaterial(S, Z) {
+// porte : un vantail suit la matrice de son objet au lieu d'être fixe
+export function palaceMaterial(S, Z, porte = false) {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, S, Z);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
       attribute vec2 aUv; attribute vec3 aMat; attribute vec3 aE; varying vec3 vWP,vWN,vE; varying vec2 vM; varying vec3 vA; varying float vOcc; uniform float uMean;`)
-      .replace('#include <project_vertex>', `vWP=transformed; vWN=objectNormal; vM=aUv; vA=aMat; vE=aE*aE*16.; vOcc=clamp(dot(vE,vec3(.33))/uMean,0.,1.); vec4 mvPosition=viewMatrix*vec4(transformed,1.); gl_Position=projectionMatrix*mvPosition;`);
+      .replace('#include <project_vertex>', `${porte ? 'vWP=(modelMatrix*vec4(transformed,1.)).xyz; vWN=mat3(modelMatrix)*objectNormal;' : 'vWP=transformed; vWN=objectNormal;'} vM=aUv; vA=aMat; vE=aE*aE*16.; vOcc=clamp(dot(vE,vec3(.33))/uMean,0.,1.); vec4 mvPosition=viewMatrix*vec4(vWP,1.); gl_Position=projectionMatrix*mvPosition;`);
     let f = sh.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vWP,vWN,vE; varying vec2 vM; varying vec3 vA; varying float vOcc; uniform vec3 uSunDir,uSunCol,uBoxA,uBoxB,uBoxP; uniform float uTime,uReflOn; uniform mat4 uReflM;
       uniform sampler2D uStone,uMarble,uRefl; uniform highp sampler2DArray uAlb,uAux; ${NOISE} ${SUN_SHADOW}
+      uniform vec4 uRip[8]; // ondes faites par la main (gestes.js)
+      vec2 ondes(vec3 P,float t){ vec2 g=vec2(0.); for(int i=0;i<8;i++){ float a=t-uRip[i].w; if(a<0.||a>3.2||abs(P.y-uRip[i].y)>.3) continue; vec2 d=P.xz-uRip[i].xz; float l=length(d)+1e-4, f=l-a*.62; g+=d/l*cos(f*52.)*exp(-f*f*(26./(1.+a*2.)))*exp(-a*1.25)/(1.+l*1.6)*.95; } return g; }
       vec3 sN,sSheen,sSSS; float sR,sMet,sF0,sRefl,sOcc;`)
       .replace('#include <map_fragment>', MATTER)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(sR,.015,1.);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=sMet;')
@@ -114,7 +117,7 @@ export function palaceMaterial(S, Z) {
         float nv=clamp(dot(sN,Vw),0.,1.), F=.045+.955*pow(1.-nv,5.); reflectedLight.indirectSpecular=rc*F*sRefl*1.15; reflectedLight.indirectDiffuse*=1.-F; }`);
     sh.fragmentShader = f;
   };
-  m.defines = { ...m.defines, ...S.__defs }; m.customProgramCacheKey = () => 'palais' + JSON.stringify(S.__defs); return m;
+  m.defines = { ...m.defines, ...S.__defs }; m.customProgramCacheKey = () => (porte ? 'vantail' : 'palais') + JSON.stringify(S.__defs); return m;
 }
 
 // ---------- feuilles et fruits d'oranger ----------

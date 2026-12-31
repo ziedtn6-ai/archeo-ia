@@ -32,7 +32,7 @@ async function start() {
   const alb = layers(mo.slice(0, 8), THREE.SRGBColorSpace), aux = layers(mo.slice(8), THREE.NoColorSpace);
   const mt = new THREE.Texture(marble); mt.wrapS = mt.wrapT = THREE.RepeatWrapping; mt.colorSpace = THREE.NoColorSpace; mt.anisotropy = aniso; mt.needsUpdate = true;
   const sunCol = new THREE.Color(1, .85, .66).multiplyScalar(5.6), sun = new THREE.Vector3(...SUN), RAD = 47, RANGE = 170, dummy = new THREE.DataTexture(new Uint8Array(4), 1, 1); dummy.needsUpdate = true;
-  const S = { uTime: { value: 0 }, uSunDir: { value: sun }, uSunCol: { value: sunCol }, uStone: { value: bakeDetail(renderer, 0, TIER.det) }, uMarble: { value: mt }, uAlb: { value: alb }, uAux: { value: aux }, uShadow: { value: null }, uShadowM: { value: new THREE.Matrix4() }, uShadowF: { value: null }, uShadowMF: { value: new THREE.Matrix4() }, uShadowTexel: { value: 1 / TIER.shadow }, uRefl: { value: dummy }, uReflM: { value: new THREE.Matrix4() }, uReflOn: { value: 0 } };
+  const S = { uTime: { value: 0 }, uSunDir: { value: sun }, uSunCol: { value: sunCol }, uStone: { value: bakeDetail(renderer, 0, TIER.det) }, uMarble: { value: mt }, uAlb: { value: alb }, uAux: { value: aux }, uShadow: { value: null }, uShadowM: { value: new THREE.Matrix4() }, uShadowF: { value: null }, uShadowMF: { value: new THREE.Matrix4() }, uShadowTexel: { value: 1 / TIER.shadow }, uRefl: { value: dummy }, uReflM: { value: new THREE.Matrix4() }, uReflOn: { value: 0 }, uRip: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, -99, 0, -99)) } };
   Object.defineProperty(S, '__defs', { enumerable: false, value: { BLOCK_N: TIER.block, PCF_N: TIER.pcf, SHADOW_RANGE: RANGE.toFixed(1), SHADOW_WIDTH: (RAD * 2).toFixed(1) } });
 
   // ---------- palais ----------
@@ -81,6 +81,11 @@ async function start() {
   // ---------- main droite suivie par la caméra ----------
   import(new URL('ecran.js', MAIN3D).href).then(m => m.ecran()).catch(e => console.warn('écran', e));
   let hand = null; const makeHand = async () => { try { const { Hand } = await import(new URL('hand.js', MAIN3D).href); hand = new Hand({ scene, cam, S, video, vidScale: post.comp.u.uVidScale.value, shadow: SUN_SHADOW, noise: NOISE, base: MAIN3D, fill: 2.1, env: () => (k => pmr[k].texture || pmr[k])(zoneOf(cam.position)), say: e => { if (e === 'error' && st.mode !== 'home') $('cap').textContent = CAP + ' La main 3D n’est pas disponible sur ce navigateur.'; } }); } catch (e) { console.warn('main 3D', e); } };
+  // ---------- objets à prendre, eau, portes : agir avec la main ----------
+  let gestes = null; const makeGestes = async () => { try { const { Gestes } = await import(new URL('gestes.js', MAIN3D).href); gestes = new Gestes({ scene, fx, cam, S, canvas, sound, shadow: SUN_SHADOW, noise: NOISE, fill: () => cam.position.z > 13 ? .5 : 1.5, env: () => (k => pmr[k].texture || pmr[k])(zoneOf(cam.position)), main: () => hand, actif: () => st.mode === 'in', pos: st.pos, free: free, solides: SOLIDS, lieu: {
+    socles: [[1.15, 6.4, .92], [-2.3, 28.6, .92]], objets: [['flacon', 1.05, 6.34], ['coupe', 1.27, 6.32], ['strigile', 1.17, 6.55, .3], ['amphore', -2.38, 28.56, .4], ['lampe', -2.18, 28.68, 2.5]],
+    eaux: [{ y: -.12, q: [-24.5, 24.5, -26.8, -20.8] }, ...[-1, 1].flatMap(s => [-1, 1].map(z => ({ y: -.12, q: [s * 47 / 3 - 5, s * 47 / 3 + 5, Math.min(z * 11.55, z * 16.2), Math.max(z * 11.55, z * 16.2)] }))), { x: -12, z: 0, r: 1.24, y: 1.17 }, { x: 12, z: 0, r: 1.24, y: 1.17 }, { x: 0, z: 32, r: 1.84, y: 1.14 }, ...[2, 3, 4, 5, 6].map(k => { const t = -Math.PI / 2 + k * Math.PI / 4, c = Math.cos(t), s = Math.sin(t); return { y: .30, t: [c * 12.45, 32 + s * 12.45, -s, c, 2.8, 1.45] }; })],
+    portes: [{ x: 0, z: 21.42, axe: [0, 1], w: 1.7, h: 3.8, arc: true, reflet: .3 }] } }); } catch (e) { console.warn('gestes', e); } };
   const handOn = async () => { if (!hand) await makeHand(); if (stream) hand?.start(); };
 
   const permP = (async () => { try { return await window.claude?.use?.('permissions') } catch { return null } })();
@@ -101,8 +106,8 @@ async function start() {
     }
     btn.disabled = false;
   }
-  function begin(real) { st.mode = 'real'; st.real = real; st.wait = 0; st.t = 0; st.trans = reduce ? 1 : 0; st.reveal = reduce ? 0 : 1; hushTale(); st.target = 1; document.body.dataset.s = 'dive'; say(''); $('mix').value = 100; sound.unlock(); if (!sound.song) sound.intro(); sound.ambience(true); $('cap').textContent = real ? 'Tends la main droite devant la caméra : elle apparaît ici. ' + CAP : CAP; }
-  function leave() { hand?.stop(); stream?.getTracks().forEach(t => t.stop()); stream = null; video.srcObject = null; post.comp.u.uHasVideo.value = 0; $('mixbox').hidden = true; st.mode = 'home'; st.t = 0; st.trans = 1; hushTale(); st.reveal = st.target = 1; document.body.dataset.s = 'home'; post.first = true; st.auto = 0; sound.ambience(false); sound.intro(); }
+  function begin(real) { st.mode = 'real'; st.real = real; st.wait = 0; st.t = 0; st.trans = reduce ? 1 : 0; st.reveal = reduce ? 0 : 1; hushTale(); st.target = 1; document.body.dataset.s = 'dive'; say(''); $('mix').value = 100; sound.unlock(); if (!sound.song) sound.intro(); sound.ambience(true); $('cap').textContent = real ? 'Tends la main droite devant la caméra : elle prend les objets, touche l’eau et pousse les portes. ' + CAP : CAP; }
+  function leave() { gestes?.vider(); hand?.stop(); stream?.getTracks().forEach(t => t.stop()); stream = null; video.srcObject = null; post.comp.u.uHasVideo.value = 0; $('mixbox').hidden = true; st.mode = 'home'; st.t = 0; st.trans = 1; hushTale(); st.reveal = st.target = 1; document.body.dataset.s = 'home'; post.first = true; st.auto = 0; sound.ambience(false); sound.intro(); }
   $('go').onclick = openCamera; $('nocam').onclick = () => { const DO = window.DeviceOrientationEvent; if (DO?.requestPermission) DO.requestPermission().catch(() => 0); askSteps(); listenGyro(); begin(false); }; $('out').onclick = leave;
   $('mix').oninput = e => st.target = e.target.value / 100;
   try { if (sessionStorage.thermes) { delete sessionStorage.thermes; say('Autorisation reçue. Appuie encore une fois pour entrer.'); } } catch {}
@@ -165,7 +170,7 @@ async function start() {
       if (st.real && (video.readyState < 2 || !video.videoWidth) && (st.wait += dt) < 4) st.t = 0;         // attend une vraie image de la caméra
       if (reduce) { if (st.t > 1.2) { st.mode = 'dive'; st.t = 0; } } else { const h = st.real ? 1.1 : .1; if (st.t > h && !st.boom) { st.boom = 1; sound.passage(); } st.trans = Math.max(.001, Math.min(.34, (st.t - h) / 1.9 * .34)); if (st.trans >= .34) { st.mode = 'dive'; st.t = 0; st.boom = 0; } } }
     else if (st.mode === 'dive') { const D = reduce ? .01 : DIVE, k = Math.min(1, st.t / D), e = ease(Math.pow(k, .92)); cam.position.copy(path.getPoint(e)); lm.lookAt(cam.position, aim.getPoint(e), yy); ql.setFromRotationMatrix(lm); look(qt, dt); cam.quaternion.copy(ql).slerp(qt, ease(Math.max(0, (k - .74) / .26))); fov += Math.sin(k * Math.PI) * 12; if (reduce) st.reveal = Math.min(1, st.t / .01); else st.trans = Math.min(1, .34 + .66 * st.t / 3.8);
-      if (k >= 1) { st.mode = 'in'; st.t = 0; st.pos.copy(path.getPoint(1)); st.reveal = st.trans = 1; st.tale = 4; document.body.dataset.s = 'in'; tracker.reset(); st.auto = 0; if (sound.ctx) sound.fade(sound.music, .38, 3); if (mobile && !stepsSeen) $('cap').textContent = 'Tends la main droite devant la caméra : elle apparaît ici. Le capteur de pas n’est pas accessible : avance avec le manche. Glisse le doigt pour regarder.'; } }
+      if (k >= 1) { st.mode = 'in'; st.t = 0; st.pos.copy(path.getPoint(1)); st.reveal = st.trans = 1; st.tale = 4; document.body.dataset.s = 'in'; tracker.reset(); st.auto = 0; if (sound.ctx) sound.fade(sound.music, .38, 3); if (mobile && !stepsSeen) $('cap').textContent = 'Tends la main droite devant la caméra : elle prend les objets, touche l’eau et pousse les portes. Le capteur de pas n’est pas accessible : avance avec le manche. Glisse le doigt pour regarder.'; } }
     else {
       look(cam.quaternion, dt); let [x, y] = st.mv; for (const k in st.keys) { x += KEY[k][0]; y += KEY[k][1]; } const l = Math.hypot(x, y), f = tmp.set(0, 0, -1).applyQuaternion(cam.quaternion);
       if (l > .08) { const a = Math.atan2(-f.x, -f.z), v = Math.min(1, l) * 3.4 * dt / Math.max(1, l); move((x * Math.cos(a) + y * Math.sin(a)) * v, (y * Math.cos(a) - x * Math.sin(a)) * v); st.walk += v * l; }
@@ -177,12 +182,13 @@ async function start() {
     if (st.tale > 0 && st.mode === 'in' && (st.tale -= dt) <= 0) tell();
     if (video.readyState > 1 && (st.trans < 1 || st.reveal < 1)) vt.needsUpdate = true;
     const X = expo(cam.position); st.exp = post.first ? X : st.exp + (X - st.exp) * Math.min(1, dt * 1.8); post.shared.uExp.value = st.exp; post.shared.uDensity.value = zoneOf(cam.position) ? 1 : .55; dust.material.uniforms.uK.value = 1.3 / st.exp;
-    hand?.update(dt, st.mode === 'in' && !!stream);
+    hand?.update(dt, st.mode === 'in' && !!stream); if (gestes) try { gestes.update(dt, t); } catch (e) { console.warn('gestes', e); gestes = null; }
     sound.update(dt, cam, st.mode === 'in', ea, eb); dust.material.uniforms.uC.value.copy(cam.position); post.comp.u.uReveal.value = st.reveal; post.comp.u.uTrans.value = st.trans;
   }
   const free = (x, z) => ROOMS.some(r => x >= r[0] && x <= r[1] && z >= r[2] && z <= r[3]);
+  const passe = (x, z) => free(x, z) && (!gestes || gestes.passe(x, z));
   function move(dx, dz) {
-    const p = st.pos, n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / .12)); for (let i = 0; i < n; i++) { if (free(p.x + dx / n, p.z)) p.x += dx / n; if (free(p.x, p.z + dz / n)) p.z += dz / n;
+    const p = st.pos, n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / .12)); for (let i = 0; i < n; i++) { if (passe(p.x + dx / n, p.z)) p.x += dx / n; if (passe(p.x, p.z + dz / n)) p.z += dz / n;
       for (const [x, z, r] of SOLIDS) { const qx = p.x - x, qz = p.z - z, l = Math.hypot(qx, qz); if (l < r && l > 1e-4) { const nx = x + qx / l * r, nz = z + qz / l * r; if (free(nx, p.z)) p.x = nx; if (free(p.x, nz)) p.z = nz; } } }
   }
 
@@ -203,9 +209,9 @@ async function start() {
     // la résolution s'adapte à la puissance du téléphone
     acc += raw; if (++n === 40) { const f = acc / n; if (f > .027 && scale > .4) { scale = Math.max(.4, scale * .85); best = Math.max(.45, scale * 1.05); resize(); } else if (f < .0178 && scale * 1.1 <= best) { scale *= 1.1; resize(); } acc = n = 0; }
   }
-  await step('Ouverture des bains', .97); tick(.016, T); draw(.016);
+  await makeGestes(); await step('Ouverture des bains', .97); tick(.016, T); draw(.016);
   document.body.dataset.s = 'home'; $('load').hidden = true;
-  if (OPT.manual) window.THERMES = { get hand() { return hand; }, handOn, openCamera, THREE, tell, sound, tracker, st, cam, tick, post, scene, fx, S, begin, resize, renderer, zones, free, move, EXPO, render(dt = .016) { draw(dt); } };
+  if (OPT.manual) window.THERMES = { get hand() { return hand; }, get gestes() { return gestes; }, handOn, openCamera, THREE, tell, sound, tracker, st, cam, tick, post, scene, fx, S, begin, resize, renderer, zones, free, move, EXPO, render(dt = .016) { draw(dt); } };
   else requestAnimationFrame(t => { last = t; frame(t); });
 }
 const EXPO = [1.0, 1.6, 1.4, 2.2];
