@@ -2,7 +2,8 @@
 // Le navigateur ne donne pas accès au LiDAR : la distance est déduite de la taille apparente de la main.
 // Maillage, squelette et photo de peau : MakeHuman (CC0). Reconnaissance : MediaPipe Hand Landmarker (Apache 2.0).
 import * as THREE from 'three';
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion();
+import { Squelette } from './squelette.js';
+const clamp = THREE.MathUtils.clamp, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion();
 
 // filtre One Euro : stable quand la main est immobile, vif quand elle bouge
 class Euro { constructor(min, beta) { this.m = min; this.b = beta; this.x = null; this.d = 0; } go(x, dt) { if (this.x === null) return this.x = x; const a = f => 1 / (1 + 1 / (6.2832 * f * dt)); this.d += ((x - this.x) / dt - this.d) * a(1); return this.x += (x - this.x) * a(this.m + this.b * Math.abs(this.d)); } reset() { this.x = null; this.d = 0; } }
@@ -11,7 +12,7 @@ export class Hand {
   constructor({ scene, cam, S, video, vidScale, shadow, noise, base, env, fill = 1, say = () => {} }) { this.fill = fill;
     Object.assign(this, { scene, cam, S, video, vidScale, shadow, noise, base, env, say });
     this.on = false; this.busy = false; this.seen = 0; this.show = 0; this.next = 0; this.last = 0; this.ms = 0; this.have = false;
-    this.goal = Array.from({ length: 21 }, () => V()); this.L = Array.from({ length: 21 }, () => V()); this.f = Array.from({ length: 63 }, () => new Euro(2.2, 14)); this.ft = [new Euro(2.4, 9), new Euro(2.4, 9), new Euro(1.3, 5)]; this.scale = 1; this.decal = V(); // decal : la main affichée va toucher plus loin (gestes.js)
+    this.goal = Array.from({ length: 21 }, () => V()); this.L = Array.from({ length: 21 }, () => V()); this.M = Array.from({ length: 21 }, () => V()); this.f = Array.from({ length: 63 }, () => new Euro(2.2, 14)); this.decal = V(); // decal : la main affichée va toucher plus loin (gestes.js)
   }
   // petit état affiché à l'écran tant que la main n'a pas été vue : il dit où cela bloque
   tell(s, hide = 0) {
@@ -21,7 +22,7 @@ export class Hand {
   }
   start() { this.on = true; this.msg = null; this.count = 0; this.lost(); this.tell(this.ready ? 'Main 3D prête : tends la main droite' : 'Main 3D : chargement (25 Mo la première fois)…'); if (!this.loading) this.loading = this.load().catch(e => { console.warn('main 3D', e); this.failed = true; this.err = String(e?.message || e).slice(0, 90); this.tell('Main 3D en panne : ' + this.err); this.say('error'); }); else if (this.failed) { this.tell('Main 3D en panne : ' + this.err); this.say('error'); } }
   stop() { this.on = false; this.tell(''); this.show = 0; this.lost(); if (this.mesh) this.mesh.visible = false; }
-  lost() { this.have = false; for (const f of [...this.f, ...this.ft]) f.reset(); }
+  lost() { this.have = false; for (const f of this.f) f.reset(); }
 
   async load() {
     const at = n => new URL(n, this.base).href, bin = async n => { const r = await fetch(at(n)); if (!r.ok) throw Error(n + ' ' + r.status); return r; };
@@ -89,13 +90,14 @@ export class Hand {
     if (!hs.length) { if (d.hands?.length) this.tell('Main gauche vue : montre la droite', 2500); else if (!this.have && performance.now() - this.seen > 4000) this.tell('Main 3D prête : tends la main droite'); return; }
     const size = h => Math.hypot(h.p[9][0] - h.p[0][0], h.p[9][1] - h.p[0][1]), h = hs.sort((a, b) => size(b) - size(a))[0];
     const now = performance.now(), dt = Math.min(.2, Math.max(.008, (this.t0 - this.last) / 1000)), fresh = !this.have || now - this.seen > 500; this.last = this.t0; if (fresh) this.lost();
-    // position dans l'espace : la translation qui replace les 21 points là où la caméra les voit à l'écran
-    const s = this.vidScale, ty = Math.tan(this.cam.fov * Math.PI / 360), tx = ty * this.cam.aspect; let a00 = 0, a02 = 0, a12 = 0, a22 = 0, b0 = 0, b1 = 0, b2 = 0;
-    const W = h.w; for (let i = 0; i < 21; i++) { const u = (h.p[i][0] - .5) / s.x * 2 * tx, v = (h.p[i][1] - .5) / s.y * 2 * ty, rx = u * W[i][2] - W[i][0], ry = v * W[i][2] - W[i][1]; a00++; a02 -= u; a12 -= v; a22 += u * u + v * v; b0 += rx; b1 += ry; b2 -= u * rx + v * ry; }
-    const z = (b2 - (a02 * b0 + a12 * b1) / a00) / (a22 - (a02 * a02 + a12 * a12) / a00), x = (b0 - a02 * z) / a00, y = (b1 - a12 * z) / a00; if (!(z > .08 && z < 2.5)) return;
-    const T = [this.ft[0].go(x / z, dt), this.ft[1].go(y / z, dt), this.ft[2].go(Math.min(1.2, Math.max(.17, z)), dt)];
-    for (let i = 0; i < 21; i++) this.goal[i].set(this.f[i * 3].go(W[i][0], dt) + T[0] * T[2], -(this.f[i * 3 + 1].go(W[i][1], dt) + T[1] * T[2]), -(this.f[i * 3 + 2].go(W[i][2], dt) + T[2]));
-    if (fresh) this.snap = true, this.L.forEach((p, i) => p.copy(this.goal[i])); this.have = true; this.seen = now; this.at = h.p[0]; this.tell('Main droite vue', 1500);
+    // les 21 points de l'image, en tangentes, et la profondeur devinée, ramenée à la taille de la main affichée
+    const s = this.vidScale, ty = Math.tan(this.cam.fov * Math.PI / 360), tx = ty * this.cam.aspect, W = h.w, K = this.sq ||= new Squelette(this.R, this.rig()), u = h.p.map(p => [(p[0] - .5) / s.x * 2 * tx, -(p[1] - .5) / s.y * 2 * ty]);
+    const M = W.map(w => V(w[0], -w[1], -w[2])); this.basis(M, Q()); const e = clamp(this.restLen / this.palm.length(), .7, 1.6); M.forEach((p, i) => { p.multiplyScalar(e); this.M[i].set(this.f[i * 3].go(p.x, dt), this.f[i * 3 + 1].go(p.y, dt), this.f[i * 3 + 2].go(p.z, dt)); });
+    let a00 = 0, a02 = 0, a12 = 0, a22 = 0, b0 = 0, b1 = 0, b2 = 0; for (let i = 0; i < 21; i++) { const [a, b] = u[i], p = M[i], rx = -a * p.z - p.x, ry = -b * p.z - p.y; a00++; a02 += a; a12 += b; a22 += a * a + b * b; b0 += rx; b1 += ry; b2 += a * rx + b * ry; } // x + t = -u (z + tz)
+    const z = (b2 - (a02 * b0 + a12 * b1) / a00) / (a22 - (a02 * a02 + a12 * a12) / a00), t = V((b0 - a02 * z) / a00, (b1 - a12 * z) / a00, z); if (!(z < -.06 && z > -2.5)) return;
+    const but = K.suivre(u, M.map(p => p.z), fresh || this.rate > 4 ? null : this.but, dt, t.add(M[0]), this.basis(M, Q()).multiply(this.restBasis.clone().invert()));
+    if (!isFinite(but.cout)) return; this.rate = but.erreur > 3 ? (this.rate || 0) + 1 : 0; this.but = but; K.X.forEach((p, i) => this.goal[i].copy(p)); if (fresh) { this.etat = K.copie(but); K.poser(but).forEach((p, i) => this.L[i].copy(p)); }
+    this.have = true; this.seen = now; this.at = h.p[0]; this.tell('Main droite vue', 1500);
   }
 
   // axes naturels de chaque doigt, mesurés sur la main au repos : u le long du doigt, v le sens de la flexion, h la charnière
@@ -110,45 +112,20 @@ export class Hand {
     return out;
   }
 
-  pose(dt = .016) {
-    const L = this.L, R = this.R, { rot, pos, bones } = this, q = Q(), d = V(), r = V(), one = V(1, 1, 1);
-    const P = rot[1].copy(this.basis(L, Q())).multiply(this.restBasis.clone().invert()), s = this.scale += (Math.min(1.35, Math.max(.7, this.palm.length() / this.restLen)) - this.scale) * .15; pos[1].copy(L[0]);
+  // place les os : la paume, l'avant-bras et les quinze phalanges
+  pose() {
+    const { L, rot, pos, bones, sq, etat } = this, d = V(), r = V(), one = V(1, 1, 1), P = etat.P; sq.poser(etat).forEach((p, i) => L[i].copy(p));
+    rot[1].copy(P); pos[1].copy(L[0]); pos[0].copy(L[0]);
     // avant-bras : entre l'axe de la main et le coude du visiteur, supposé en bas à droite du téléphone
-    d.copy(this.palm).normalize().multiplyScalar(-.62).add(V(.15, -.34, -.10).sub(L[0]).sub(this.decal).normalize().multiplyScalar(.38)).normalize(); r.copy(this.E).normalize().applyQuaternion(P); rot[0].copy(q.setFromUnitVectors(r, d)).multiply(P); pos[0].copy(L[0]);
-    // doigts : chaque articulation ne fait que ce qu'une vraie main permet. On mesure des angles, on les borne, puis on replie la main au repos.
-    const J = this.joints ||= this.rig(), iP = P.clone().invert(), dir = (i, j) => V().subVectors(L[j], L[i]).applyQuaternion(iP).normalize(), clamp = THREE.MathUtils.clamp, ease = 1 - Math.exp(-dt * 26);
-    for (let f = 0; f < 5; f++) {
-      const j = J[f], b = f * 4 + 1, d0 = dir(b, b + 1), d1 = dir(b + 1, b + 2), d2 = dir(b + 2, b + 3), q0 = Q(), A = [0, 0, 0, 0]; let u, v;
-      if (f) {
-        const x = d0.dot(j.h), n = d0.dot(j.v), y = d0.dot(j.u); A[0] = clamp(Math.atan2(n, y), -.45, 1.65); if (y < 0 && n < 0) A[0] = 1.65;
-        A[1] = clamp(Math.asin(clamp(x, -1, 1)), -.36, .36) * (1 - .8 * Math.min(1, Math.max(0, (A[0] - .3) / .9)));        // doigt plié : il ne s'écarte presque plus
-      } else {
-        const w = V().crossVectors(j.u, d0), m = clamp(Math.asin(Math.min(1, w.length())), 0, .95); if (d0.dot(j.u) > 0 || w.length() > .3) w.normalize().multiplyScalar(m); else w.set(0, 0, 0); A[0] = w.x; A[1] = w.y; A[3] = w.z;
-      }
-      const g = j.a, set = i => g[i] = this.snap ? A[i] : g[i] + (A[i] - g[i]) * ease; set(0); set(1); set(3);
-      if (f) q0.setFromAxisAngle(j.h, g[0]).multiply(q.setFromAxisAngle(j.v0, -g[1])).multiply(new THREE.Quaternion().setFromAxisAngle(j.h, -j.r0)); else { const w = V(g[0], g[1], g[3]), m = w.length(); if (m > 1e-5) q0.setFromAxisAngle(w.divideScalar(m), m); }
-      // flexion des deux phalanges suivantes, dans le plan du doigt
-      u = j.u.clone().applyQuaternion(q0); v = j.v.clone().applyQuaternion(q0);
-      if (!f) { // le pouce pivote un peu sur lui-même quand il s'oppose aux doigts
-        const w = V().addVectors(d1, d2); w.addScaledVector(u, -w.dot(u)); const h = V().crossVectors(u, v), c = w.dot(v), z = w.dot(h), l = w.length(), tw = c > 0 ? clamp(Math.atan2(z, c), -.6, .6) * THREE.MathUtils.smoothstep(l, .25, .8) : 0;
-        g[5] = this.snap ? tw : g[5] + (tw - g[5]) * ease; q0.premultiply(q.setFromAxisAngle(u, g[5])); v.applyQuaternion(q);
-      }
-      const at2 = (d, lo, hi) => { const c = d.dot(u), s = d.dot(v); let a = Math.atan2(s, c); if (a < -1.6) a += Math.PI * 2; return clamp(a, lo, hi); };
-      const k1 = at2(d1, f ? j.r0 - .08 : -.35, f ? j.r0 + 1.95 : 1.0), k2 = at2(d2, f ? -.10 : -.55, f ? 3.3 : 2.2); A[2] = k1; set(2); const e = f ? clamp(.45 * (k2 - k1) + .55 * .62 * Math.max(0, k1 - j.r0), -.08, 1.35) : clamp(k2 - k1, -.35, 1.3); g[4] = this.snap ? e : g[4] + (e - g[4]) * ease;
-      const turn = [0, g[2] - j.r1, g[2] + g[4] - j.r2]; let at = V().copy(R[b]).multiplyScalar(s).applyQuaternion(P).add(L[0]);
-      for (let k = 0; k < 3; k++) {
-        const i = 2 + f * 3 + k; rot[i].copy(P).multiply(q0); if (k) rot[i].multiply(q.setFromAxisAngle(j.h, turn[k])); pos[i].copy(at);
-        at = at.clone().add(r.subVectors(R[b + k + 1], R[b + k]).multiplyScalar(s).applyQuaternion(rot[i]));
-      }
-    }
-    this.snap = false;
-    one.setScalar(s); bones.forEach((b, i) => b.matrixWorld.compose(pos[i], rot[i], one));
+    d.addVectors(L[5], L[9]).add(L[13]).add(L[17]).multiplyScalar(.25).sub(L[0]).normalize().multiplyScalar(-.62).add(V(.15, -.34, -.10).sub(L[0]).sub(this.decal).normalize().multiplyScalar(.38)).normalize(); r.copy(this.E).normalize().applyQuaternion(P); rot[0].setFromUnitVectors(r, d).multiply(P);
+    for (let f = 0; f < 5; f++) for (let k = 0; k < 3; k++) { rot[2 + f * 3 + k].copy(sq.rot[f * 3 + k]); pos[2 + f * 3 + k].copy(L[f * 4 + 1 + k]); }
+    bones.forEach((b, i) => b.matrixWorld.compose(pos[i], rot[i], one));
   }
 
   update(dt, active) {
     if (!this.on || !this.mesh) return; const now = performance.now(); if (active) this.look(now);
     const alive = active && this.have && now - this.seen < 420; this.show += ((alive ? 1 : 0) - this.show) * (1 - Math.exp(-dt * (alive ? 7 : 5))); if (alive && this.show > .985) this.show = 1; if (!alive && this.show < .02) { this.show = 0; if (this.have && now - this.seen > 900) this.lost(); }
     this.mesh.visible = this.show > 0; if (!this.mesh.visible) return;
-    const k = 1 - Math.exp(-dt * 32); this.L.forEach((p, i) => p.lerp(this.goal[i], k)); this.pose(dt); this.u.uShow.value = this.show; this.mat.envMap = this.env(); this.mesh.matrix.copy(this.cam.matrixWorld); this.mesh.matrixWorld.copy(this.cam.matrixWorld); this.mesh.matrixWorldNeedsUpdate = false;
+    if (!this.etat) return; this.sq.vers(this.etat, this.but, 1 - Math.exp(-dt * 22), 1 - Math.exp(-dt * 30)); this.pose(); this.u.uShow.value = this.show; this.mat.envMap = this.env(); this.mesh.matrix.copy(this.cam.matrixWorld); this.mesh.matrixWorld.copy(this.cam.matrixWorld); this.mesh.matrixWorldNeedsUpdate = false;
   }
 }

@@ -222,7 +222,7 @@ export class Gestes {
   // ---------- main : posture et prise ----------
   repere() { const L = this.main()?.L; if (!L) return this.cam.quaternion; const y = V().subVectors(L[9], L[0]).normalize(), n = V().subVectors(L[5], L[17]).cross(y).normalize(), x = V().crossVectors(y, n); return Q().setFromRotationMatrix(M4().makeBasis(x, y, n)).premultiply(this.cam.quaternion); }
   lireMain(h) {
-    const L = h.L, D = (a, b) => L[a].distanceTo(L[b]), pa = D(0, 9) || .09; const pince = D(4, 8) / pa, bouts = (D(8, 5) + D(12, 9) + D(16, 13) + D(20, 17)) / 4 / pa; // doigts tendus : environ 0,9 ; poing : 0,4
+    const L = h.M || h.L, D = (a, b) => L[a].distanceTo(L[b]), pa = D(0, 9) || .09; const pince = D(4, 8) / pa, bouts = (D(8, 5) + D(12, 9) + D(16, 13) + D(20, 17)) / 4 / pa; // doigts tendus : environ 0,9 ; poing : 0,4
     const veut = this.ferme ? !(pince > .52 && bouts > .66) : pince < .36 || bouts < .52; if (veut !== this.ferme) { if ((this.nf += 1) > 3) { this.ferme = veut; this.nf = 0; return veut ? 1 : -1; } } else this.nf = 0; return 0;
   }
   update(dt, t) {
