@@ -3,7 +3,8 @@
 const SITES = [
   { id: 'el-jem', nom: 'El Jem', texte: 'L’amphithéâtre romain de Thysdrus, neuf, vers l’an 238.', image: 'img/el-jem.jpg', ouvert: true },
   { id: 'ksar-said', nom: 'Ksar Saïd', texte: 'Le palais du bey, au Bardo, au temps de Sadok Bey.', image: 'img/ksar-said.jpg', ouvert: true },
-  { id: 'thermes-antonin', nom: 'Thermes d’Antonin', texte: 'Les grands bains romains de Carthage, face à la mer.', image: 'img/thermes-antonin.jpg', ouvert: true }
+  { id: 'thermes-antonin', nom: 'Thermes d’Antonin', texte: 'Les grands bains romains de Carthage, face à la mer.', image: 'img/thermes-antonin.jpg', ouvert: true },
+  { id: 'mactaris', nom: 'Mactaris', texte: 'La ville romaine de Makthar : son arc de Trajan, son forum et ses thermes.', image: 'img/mactaris.jpg', ouvert: true }
 ];
 const $ = id => document.getElementById(id), root = new URL('..', import.meta.url);
 window.ARCHEO_MAIN = new URL('main3d/', root); // main 3D commune à tous les monuments
