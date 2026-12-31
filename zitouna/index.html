@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>La Zitouna en immersion</title>
+<meta name="claude:search" content="Visite immersive en 3D et en son de la mosquée Zitouna de Tunis : cour de marbre et galeries à arcs outrepassés, minaret carré de 43 mètres, coupole du Bahou, salle de prière à quinze nefs, mihrab et lustres. On ouvre la caméra du téléphone, l’image réelle devient un mur de carreaux à étoile, puis on regarde en bougeant l’appareil et on avance en marchant ou avec un manche. Une voix raconte le lieu. Réalité augmentée, visite virtuelle, médina de Tunis.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="css/site.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js"}}</script>
+</head>
+<body data-s="load">
+<canvas id="view" aria-label="Vue 3D de la mosquée Zitouna"></canvas>
+<video id="cam" playsinline muted autoplay></video>
+<div id="load" role="status"><b>La Zitouna</b><i></i><span id="loadt">Chargement</span></div>
+<main id="home">
+  <h1>La Zitouna</h1>
+  <p>Grande mosquée de Tunis, au cœur de la médina. Ouvre ta caméra et entre dans la cour, face au minaret.</p>
+  <button id="go">Ouvrir la caméra</button>
+  <button id="nocam">Entrer sans caméra</button>
+  <p id="msg" role="status"></p>
+  <small id="credit">Reconstitution libre d’après des photos, un plan et des sources publiées. Les inscriptions ne sont pas reproduites ; décors, lustres et objets sont en partie inventés. Voix de synthèse : Piper, données SIWIS (<a href="https://datashare.is.ed.ac.uk/handle/10283/2353" target="_blank" rel="noopener">Université d’Édimbourg</a>, CC BY 4.0)</small>
+</main>
+<section id="hud" aria-label="Visite">
+  <button id="out">Sortir</button>
+  <button id="snd">Couper le son</button>
+  <div id="tools"><button id="tale">Écouter l’histoire</button><button id="pace"></button></div>
+  <p id="sub" aria-live="off"></p>
+  <p id="cap">Marche pour avancer, en gardant un œil sur ta vraie pièce. Le manche fonctionne aussi.</p>
+  <label id="mixbox" hidden><span>Réel</span><input id="mix" type="range" min="0" max="100" value="100" aria-label="Mélange entre la caméra et la Zitouna"><span>Zitouna</span></label>
+  <div id="joy" aria-hidden="true"><div id="nub"></div></div>
+</section>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -19,7 +19,7 @@ h2{font:400 34px/1.1 Marcellus,Georgia,serif;margin:0}
 .band .txt{display:block;padding:16px 22px calc(18px + env(safe-area-inset-bottom)) 18px}.band h2{font-size:27px}
 .band .go{min-height:46px;margin-top:12px;background:#fff3e2;color:#7f0f1f;font-size:17px}.band:active .go{background:#e6cfae}
 .band:focus-visible{outline-color:#fff}
-.band[href="#thermes-antonin"]{background:#0f4a5e}.band[href="#thermes-antonin"] .go{color:#0c3b4b}
+.band:is([href="#thermes-antonin"],[href="#zitouna"]){background:#0f4a5e}.band:is([href="#thermes-antonin"],[href="#zitouna"]) .go{color:#0c3b4b}
 .soon{padding:16px 22px;background:#2c1809;color:#fff3e2}
 :focus-visible{outline:3px solid #1c5296;outline-offset:-3px}
 #err:empty{display:none}#err{margin:0;padding:14px 22px;background:#2c1809;color:#fff}
